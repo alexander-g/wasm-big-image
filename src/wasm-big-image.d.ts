@@ -40,6 +40,12 @@ export declare class BigImage {
 }
 
 
+
+/** Read the image size of JPG, TIFF or PNG files without loading the full file */
+export function read_image_size(x:Blob): Promise<ImageSize|Error>;
+
+
+
 export declare function initialize(): Promise<BigImage>;
 
 
