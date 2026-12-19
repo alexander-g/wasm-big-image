@@ -1,4 +1,4 @@
-import { asserts } from './dep.ts'
+import * as asserts from 'asserts'
 
 // @deno-types="../src/wasm-big-image.d.ts"
 import { BigImage, initialize } from '../src/wasm-big-image.ts'
