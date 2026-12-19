@@ -5,7 +5,9 @@ import type {
     Image,
 } from "./wasm-big-image.d.ts"
 
-
+export {
+    read_image_size,
+} from './image-utils.ts'
 
 
 
