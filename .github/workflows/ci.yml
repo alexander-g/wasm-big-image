@@ -58,7 +58,7 @@ jobs:
             -DCMAKE_VERBOSE_MAKEFILE=ON
           emmake make
           cd ..
-          ./deno.sh bundle --minify --outdir=./bundle src/wasm-big-image.ts
+          ./deno.sh task bundle
           ls -halt
 
       - name: Test

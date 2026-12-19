@@ -14,7 +14,7 @@ export const read_image_size:typeof Iread_image_size =  async (x:Blob) => {
     if(await is_tiff_file(x))
         return get_tiff_size(x)
     
-    if(await is_png(x))
+    if(await is_png_file(x))
         return get_png_size(x)
 
     return new Error('Could not get image size: unknown file type')
@@ -73,7 +73,11 @@ async function read_uint_from_blob(
 
 
 export async function is_jpg_file(x:Blob): Promise<boolean> {
-    const signature = new Uint8Array(await x.slice(0, 2).arrayBuffer());
+    const buffer: ArrayBuffer|Error = await read_buffer_from_blob(x, 0, 2)
+    if(buffer instanceof Error)
+        return false
+
+    const signature = new Uint8Array(buffer)
     if(signature.length < 2)
         return false;
     
@@ -129,7 +133,7 @@ export async function get_jpg_size(blob: Blob): Promise<ImageSize|Error>{
 
 
 /** Check if blob/file is a png file without reading the full file */
-export async function is_png(blob:Blob): Promise<boolean> {
+export async function is_png_file(blob:Blob): Promise<boolean> {
     const headerblob:Blob = blob.slice(0, 8);
   
     try {
@@ -158,7 +162,7 @@ export async function is_png(blob:Blob): Promise<boolean> {
 /** Read the image size from a png blob/file without reading the full file */
 export async function get_png_size(blob: Blob): Promise<ImageSize|Error>{
     // Check PNG signature
-    const valid_png:boolean = await is_png(blob)
+    const valid_png:boolean = await is_png_file(blob)
     if (!valid_png)
         return new Error("Not a valid PNG file");
     
@@ -223,9 +227,11 @@ export type TiffType = {
 }
 
 export async function get_tiff_type(x:Blob): Promise<TiffType|Error> {
-    const endianbytes:Uint8Array = new Uint8Array(
-        await x.slice(0,2).arrayBuffer()
-    )
+    const buffer: ArrayBuffer|Error = await read_buffer_from_blob(x, 0, 4)
+    if(buffer instanceof Error)
+        return buffer as Error
+
+    const endianbytes:Uint8Array = new Uint8Array(buffer.slice(0,2))
     if(endianbytes.byteLength < 2)
         return new Error('Unexpected EOF');
     
@@ -237,7 +243,7 @@ export async function get_tiff_type(x:Blob): Promise<TiffType|Error> {
     else
         return new Error('Invalid TIFF')
     
-    const versionview = new DataView(await x.slice(2,4).arrayBuffer())
+    const versionview = new DataView(buffer.slice(2,4))
     if(versionview.byteLength < 2)
         return new Error('Unexpected EOF')
     
@@ -261,7 +267,6 @@ export async function get_tiff_size(x:Blob): Promise<ImageSize|Error> {
         return tifftype as Error;
     
     // skip the first 4 bytes (signature)
-    //x = x.slice(4)
     let off:number = 4;
 
     const little_end: boolean = (tifftype.endian == 'little')
@@ -270,14 +275,21 @@ export async function get_tiff_size(x:Blob): Promise<ImageSize|Error> {
     // Read the offset to the first IFD
     let ifd_offset: number;
     if(!bigtiff){
-        const offsetview = new DataView(await x.slice(off,off+4).arrayBuffer())
+        const buffer: ArrayBuffer|Error = await read_buffer_from_blob(x, off, off+4)
+        if(buffer instanceof Error)
+            return buffer as Error
+        const offsetview = new DataView(buffer)
         if(offsetview.byteLength < 4)
             return new Error('Unexpected EOF')
         
         ifd_offset = offsetview.getUint32(0, little_end)
     } else {
         // if it's BigTIFF, there should be an extra 4 bytes, offset is then 8
-        const offsetview = new DataView(await x.slice(off+4,off+4+8).arrayBuffer())
+        const buffer: ArrayBuffer|Error = 
+            await read_buffer_from_blob(x, off+4, off+12)
+        if(buffer instanceof Error)
+            return buffer as Error
+        const offsetview = new DataView(buffer)
         if(offsetview.byteLength < 8)
             return new Error('Unexpected EOF')
         

@@ -19,5 +19,7 @@
 
         // to download esbuild
         "install-bundle": "(deno bundle notafile.ts 2&> /dev/null || true)",
+
+        "bundle": "deno bundle --minify --outdir=./bundle src/wasm-big-image.ts"
     }
 }

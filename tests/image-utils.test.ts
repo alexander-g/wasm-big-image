@@ -1,10 +1,13 @@
 import {
     is_bigtiff,
-    is_png,
+    is_png_file,
     get_jpg_size,
     get_png_size,
     get_tiff_size,
 } from '../src/image-utils.ts'
+
+// @deno-types="../src/wasm-big-image.d.ts"
+import { read_image_size } from '../bundle/wasm-big-image.js'
 
 import * as asserts from "asserts"
 
@@ -35,13 +38,13 @@ Deno.test('is_bigtiff', async () => {
     asserts.assertFalse(result2)
 })
 
-Deno.test('is_png', async () => {
+Deno.test('is_png_file', async () => {
     const blob = new Blob([ Deno.readFileSync(IMAGE_ASSET3_PNG_PATH) ])
-    const result = await is_png(blob)
+    const result = await is_png_file(blob)
     asserts.assert(result)
 
     const blob2 = new Blob([ Deno.readFileSync(IMAGE_ASSET2_TIFF_PATH) ])
-    const result2 = await is_png(blob2)
+    const result2 = await is_png_file(blob2)
     asserts.assertFalse(result2)
 })
 
@@ -82,3 +85,16 @@ Deno.test('get_tiff_size', async ()  => {
     asserts.assertInstanceOf(result3, Error)
 })
 
+
+Deno.test('read-size-via-bundle', async () => {
+    for(const path of [
+        IMAGE_ASSET0_JPG_PATH,
+        IMAGE_ASSET1_BIGTIFF_PATH,
+        IMAGE_ASSET2_TIFF_PATH,
+        IMAGE_ASSET3_PNG_PATH
+    ]) {
+        const blob = new Blob([ Deno.readFileSync(path) ])
+        const result = await read_image_size(blob)
+        asserts.assertNotInstanceOf(result, Error)
+    }
+})
